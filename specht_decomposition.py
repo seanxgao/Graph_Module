@@ -126,8 +126,10 @@ class SpechtModuleDecomposer:
                 partition_lists.append(list(partition))
         
         # Compute conjugacy class sizes for each partition
-        conjugacy_sizes = np.array([PartitionUtils.conjugacy_class_size(partition_list, n) 
-                                   for partition_list in partition_lists])
+        conjugacy_sizes = np.array([
+            PartitionUtils.conjugacy_class_size(partition_list, n)
+            for partition_list in partition_lists
+        ])
         
         # Compute Specht character table
         specht_character_table = np.zeros((num_partitions, num_partitions), int)
@@ -135,17 +137,37 @@ class SpechtModuleDecomposer:
         for i, partition in enumerate(reversed_partitions):
             try:
                 specht_representation = SymmetricGroupRepresentation(partition, 'specht')
-                specht_character_table[i][:] = np.array(specht_representation.to_character().values())
+                specht_characters = specht_representation.character
+                if isinstance(specht_characters, list):
+                    specht_character_table[i][:] = np.array(specht_characters)
+                else:
+                    specht_character_table[i][:] = np.array(specht_characters)
             except Exception as e:
                 # Fallback: use simplified character values
-                self._log(f"Warning: Could not compute Specht character for partition {partition}: {e}")
+                self._log(
+                    f"Warning: Could not compute Specht character "
+                    f"for partition {partition}: {e}"
+                )
                 specht_character_table[i][:] = np.ones(num_partitions)
         
         # Compute multiplicities using character orthogonality (vectorized)
         group_order = math.factorial(n)
+        if group_order == 0:
+            raise ValueError(f"Invalid n: {n} (factorial is zero)")
         
         # Vectorized computation: ⟨χ_V, χ_S⟩ = (1/|G|) Σ_g χ_V(g)χ_S(ḡ)|C_g|
-        multiplicities = np.sum(specht_character_table * character_table * conjugacy_sizes, axis=1) // group_order
+        multiplicities = (
+            np.sum(specht_character_table * character_table * conjugacy_sizes, axis=1)
+            // group_order
+        )
+        
+        # Check for NaN or Inf values
+        if np.any(np.isnan(multiplicities)) or np.any(np.isinf(multiplicities)):
+            raise ValueError("Computed multiplicities contain NaN or Inf values")
+        
+        # Check for negative multiplicities
+        if np.any(multiplicities < 0):
+            raise ValueError(f"Computed multiplicities contain negative values: {multiplicities}")
         
         end_time = time.time()
         self._log(f"Specht decomposition took: {end_time - start_time:.6f} seconds")

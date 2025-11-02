@@ -53,7 +53,7 @@ class VKN:
         num_cycles = len(cycle_type)
         
         # Generate all weak compositions of k into num_cycles parts
-        weak_compositions = GeneralClassCountCalculator._generate_weak_compositions(k, num_cycles)
+        weak_compositions = VKN._generate_weak_compositions(k, num_cycles)
         
         total_orbit_classes = 0
         
@@ -61,7 +61,9 @@ class VKN:
             # Check if composition[i] <= cycle_type[i] for all i
             if all(composition[i] <= cycle_type[i] for i in range(num_cycles)):
                 # Calculate the contribution of this composition
-                contribution = GeneralClassCountCalculator._calculate_composition_contribution(composition, cycle_type, k)
+                contribution = VKN._calculate_composition_contribution(
+                    composition, cycle_type, k
+                )
                 total_orbit_classes += contribution
         
         return total_orbit_classes
@@ -78,6 +80,11 @@ class VKN:
         Returns:
             Character table as numpy array
         """
+        if n < 1:
+            raise ValueError(f"n must be >= 1, got {n}")
+        if k < 2:
+            raise ValueError(f"k must be >= 2, got {k}")
+        
         # Get partitions in reversed order (like original notebook)
         lst = Partitions(n)
         if hasattr(lst, 'list'):
@@ -85,8 +92,10 @@ class VKN:
         reversed_partitions = list(reversed(lst))
         
         # Compute orbit class counts for each partition using Theorem 4.8
-        orbit_counts = np.array([GeneralClassCountCalculator.compute_orbit_classes(cycle_type, n, k) 
-                                for cycle_type in reversed_partitions])
+        orbit_counts = np.array([
+            VKN.compute_orbit_classes(cycle_type, n, k)
+            for cycle_type in reversed_partitions
+        ])
         
         # Compute character table: χ(π) = 2^|Class(π)|
         character_table = np.power(2, orbit_counts, dtype=np.object_)
@@ -106,7 +115,7 @@ class VKN:
             Multiplicity of the trivial representation
         """
         # Get character table
-        character_table = GeneralClassCountCalculator.compute_character_table(n, k)
+        character_table = VKN.compute_character_table(n, k)
         
         # Get partitions for conjugacy class sizes
         lst = Partitions(n)
@@ -115,12 +124,20 @@ class VKN:
         reversed_partitions = list(reversed(lst))
         
         # Compute conjugacy class sizes
-        conjugacy_sizes = np.array([GeneralClassCountCalculator._compute_conjugacy_class_size(cycle_type, n) 
-                                   for cycle_type in reversed_partitions])
+        conjugacy_sizes = np.array([
+            VKN._compute_conjugacy_class_size(cycle_type, n)
+            for cycle_type in reversed_partitions
+        ])
         
         # Compute trivial multiplicity using Burnside's lemma
         group_order = math.factorial(n)
+        if group_order == 0:
+            raise ValueError(f"Invalid n: {n} (factorial is zero)")
         trivial_multiplicity = int(sum(character_table * conjugacy_sizes) // group_order)
+        
+        # Check for numerical issues
+        if trivial_multiplicity < 0:
+            raise ValueError(f"Invalid trivial multiplicity: {trivial_multiplicity}")
         
         return trivial_multiplicity
     
@@ -160,7 +177,9 @@ class VKN:
         return compositions
     
     @staticmethod
-    def _calculate_composition_contribution(composition: List[int], cycle_type: List[int], k: int) -> int:
+    def _calculate_composition_contribution(
+        composition: List[int], cycle_type: List[int], k: int
+    ) -> int:
         """
         Calculate the contribution of a specific weak composition to the total orbit classes.
         
@@ -241,7 +260,7 @@ def compute_vkn_character_table(n: int, k: int) -> np.ndarray:
     Returns:
         Character table as numpy array
     """
-    return GeneralClassCountCalculator.compute_character_table(n, k)
+    return VKN.compute_character_table(n, k)
 
 
 def compute_vkn_trivial_multiplicity(n: int, k: int) -> int:
@@ -255,4 +274,4 @@ def compute_vkn_trivial_multiplicity(n: int, k: int) -> int:
     Returns:
         Multiplicity of the trivial representation
     """
-    return GeneralClassCountCalculator.compute_trivial_multiplicity(n, k)
+    return VKN.compute_trivial_multiplicity(n, k)

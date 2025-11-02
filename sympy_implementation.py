@@ -7,6 +7,7 @@ generation, symmetric group operations, and representation theory.
 """
 
 from typing import List
+import math
 
 # Use SymPy for combinatorics (already installed)
 try:
@@ -138,7 +139,9 @@ def SymmetricGroup(n: int) -> OptimizedSymmetricGroup:
     """SymmetricGroup function using optimized implementation"""
     return OptimizedSymmetricGroup(n)
 
-def SymmetricGroupRepresentation(partition: List[int], rep_type: str = 'specht') -> OptimizedSymmetricGroupRepresentation:
+def SymmetricGroupRepresentation(
+    partition: List[int], rep_type: str = 'specht'
+) -> OptimizedSymmetricGroupRepresentation:
     """SymmetricGroupRepresentation function using optimized implementation"""
     return OptimizedSymmetricGroupRepresentation(partition, rep_type)
 

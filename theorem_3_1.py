@@ -58,6 +58,9 @@ class V2N:
         Returns:
             Character table as numpy array
         """
+        if n < 1:
+            raise ValueError(f"n must be >= 1, got {n}")
+        
         # Get all integer partitions of n in reversed order
         partitions = Partitions(n)
         if hasattr(partitions, 'list'):
@@ -65,8 +68,10 @@ class V2N:
         reversed_partitions = list(reversed(partitions))
         
         # Compute orbit class counts for each partition using Theorem 3.1
-        orbit_counts = np.array([ClassCountCalculator.compute_orbit_classes(cycle_type) 
-                                for cycle_type in reversed_partitions])
+        orbit_counts = np.array([
+            V2N.compute_orbit_classes(cycle_type)
+            for cycle_type in reversed_partitions
+        ])
         
         # Compute character table: χ(π) = 2^|Class(π)|
         character_table = np.power(2, orbit_counts, dtype=np.object_)
@@ -85,7 +90,7 @@ class V2N:
             Multiplicity of the trivial representation
         """
         # Get character table
-        character_table = ClassCountCalculator.compute_character_table(n)
+        character_table = V2N.compute_character_table(n)
         
         # Get all integer partitions of n in reversed order
         partitions = Partitions(n)
@@ -94,12 +99,20 @@ class V2N:
         reversed_partitions = list(reversed(partitions))
         
         # Compute conjugacy class sizes for each partition
-        conjugacy_sizes = np.array([ClassCountCalculator._compute_conjugacy_class_size(cycle_type, n) 
-                                   for cycle_type in reversed_partitions])
+        conjugacy_sizes = np.array([
+            V2N._compute_conjugacy_class_size(cycle_type, n)
+            for cycle_type in reversed_partitions
+        ])
         
         # Compute trivial multiplicity using Burnside's lemma
         group_order = math.factorial(n)
+        if group_order == 0:
+            raise ValueError(f"Invalid n: {n} (factorial is zero)")
         trivial_multiplicity = int(sum(character_table * conjugacy_sizes) // group_order)
+        
+        # Check for numerical issues
+        if trivial_multiplicity < 0:
+            raise ValueError(f"Invalid trivial multiplicity: {trivial_multiplicity}")
         
         return trivial_multiplicity
     
@@ -146,7 +159,7 @@ def compute_v2n_character_table(n: int) -> np.ndarray:
     Returns:
         Character table as numpy array
     """
-    return ClassCountCalculator.compute_character_table(n)
+    return V2N.compute_character_table(n)
 
 
 def compute_v2n_trivial_multiplicity(n: int) -> int:
@@ -159,4 +172,4 @@ def compute_v2n_trivial_multiplicity(n: int) -> int:
     Returns:
         Multiplicity of the trivial representation
     """
-    return ClassCountCalculator.compute_trivial_multiplicity(n)
+    return V2N.compute_trivial_multiplicity(n)
